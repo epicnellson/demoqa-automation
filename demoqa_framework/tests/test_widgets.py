@@ -4,6 +4,7 @@ import time
 import pytest
 
 from pages.widgets_pages import AccordianPage, ProgressBarPage, SliderPage, TabsPage
+from utils.config import SHORT_TIMEOUT
 
 pytestmark = pytest.mark.widgets
 
@@ -37,7 +38,7 @@ def test_tabs_disabled_tab_cannot_be_opened(driver):
     page = TabsPage(driver).open_page()
     assert page.is_disabled("more")
     try:
-        page.open_tab("more")
+        page.open_tab("more", timeout=SHORT_TIMEOUT)
     except Exception:
         pass                       # a disabled element may refuse the click - that is acceptable
     assert not page.is_active("more")

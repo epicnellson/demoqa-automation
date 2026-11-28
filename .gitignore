@@ -17,3 +17,9 @@ __pycache__/
 # OS
 Thumbs.db
 .DS_Store
+
+# Chrome profile / HTTP cache used to speed up runs
+.cache/
+
+# Failure screenshots produced by the test run
+demoqa_framework/reports/screenshots/

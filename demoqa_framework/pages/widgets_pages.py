@@ -1,10 +1,11 @@
 """Page objects for the Widgets module: Tabs, Accordian, Progress Bar and Slider."""
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from pages.base_page import BasePage
-from utils.config import TIMEOUT
+from utils.config import SHORT_TIMEOUT, TIMEOUT
 
 
 class TabsPage(BasePage):
@@ -19,8 +20,8 @@ class TabsPage(BasePage):
     def _pane(name):
         return (By.ID, f"demo-tabpane-{name}")
 
-    def open_tab(self, name):
-        self.click(self._tab(name))
+    def open_tab(self, name, timeout=TIMEOUT):
+        self.click(self._tab(name), timeout=timeout)
         return self
 
     def is_active(self, name) -> bool:
@@ -34,37 +35,42 @@ class TabsPage(BasePage):
 
 
 class AccordianPage(BasePage):
-    """https://demoqa.com/accordian  (DemoQA spells the path this way)"""
+    """https://demoqa.com/accordian  (DemoQA spells the path this way)
+
+    DemoQA's React build no longer uses #sectionNHeading/#sectionNContent ids.
+    Each item is now a .accordion-item with a .accordion-button (aria-expanded)
+    and an .accordion-collapse that carries the 'show' class when open.
+    """
     PATH = "/accordian"
 
-    @staticmethod
-    def _heading(n):
-        return (By.ID, f"section{n}Heading")
+    CONTAINER = "#accordianContainer"
+    HEADINGS = (By.CSS_SELECTOR, CONTAINER + " .accordion-button")
+    CONTENTS = (By.CSS_SELECTOR, CONTAINER + " .accordion-collapse")
 
-    @staticmethod
-    def _content(n):
-        return (By.ID, f"section{n}Content")
+    def _heading(self, n):
+        return self.find_all(self.HEADINGS)[n - 1]      # n is 1-based, like the test names
+
+    def _content(self, n):
+        return self.find_all(self.CONTENTS)[n - 1]
 
     def toggle(self, n):
-        self.click(self._heading(n))
+        """Click the heading of section n (a JS click avoids the CSS animation intercepting it)."""
+        self.driver.execute_script("arguments[0].click();", self._heading(n))
         return self
 
     def is_expanded(self, n, expected=None, timeout=TIMEOUT) -> bool:
         """Return whether section n is open. If `expected` is given, wait for the CSS animation to reach it."""
-        def reached(_):
-            classes = self.driver.find_element(*self._content(n)).get_attribute("class").split()
-            is_open = "show" in classes and "collapsing" not in classes
-            return is_open == expected
+        def opened(_):
+            return self._heading(n).get_attribute("aria-expanded") == "true"
         if expected is not None:
             try:
-                WebDriverWait(self.driver, timeout).until(reached)
+                WebDriverWait(self.driver, timeout).until(lambda d: opened(d) == expected)
             except Exception:
                 pass            # the assertion in the test reports the real failure
-        classes = self.driver.find_element(*self._content(n)).get_attribute("class").split()
-        return "show" in classes
+        return opened(None)
 
     def content_text(self, n) -> str:
-        return self.get_text(self._content(n))
+        return self._content(n).text.strip()
 
 
 class ProgressBarPage(BasePage):
@@ -75,8 +81,14 @@ class ProgressBarPage(BasePage):
     RESET = (By.ID, "resetButton")
     BAR = (By.CSS_SELECTOR, "#progressBar .progress-bar")
 
+    def _bar(self):
+        # Presence, not visibility: at 0% the bar has zero width, so Selenium calls it
+        # "not visible" and a visibility wait would time out even though it is there.
+        self.wait.until(EC.presence_of_element_located(self.BAR))
+        return self.driver.find_element(*self.BAR)
+
     def value(self) -> int:
-        return int(float(self.get_attribute(self.BAR, "aria-valuenow") or 0))
+        return int(float(self._bar().get_attribute("aria-valuenow") or 0))
 
     def start_or_stop(self):
         self.click(self.START_STOP)

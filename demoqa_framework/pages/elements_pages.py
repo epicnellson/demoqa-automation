@@ -54,33 +54,55 @@ class TextBoxPage(BasePage):
 
 
 class CheckBoxPage(BasePage):
-    """https://demoqa.com/checkbox"""
+    """https://demoqa.com/checkbox
+
+    The page now renders an rc-tree widget: nodes are .rc-tree-treenode, the tickable
+    control is .rc-tree-checkbox[aria-label="Select <Name>"] and collapsed/expanded
+    branches are toggled through the .rc-tree-switcher spans (there are no
+    "Expand all" / "Collapse all" buttons any more).
+    """
     PATH = "/checkbox"
 
-    EXPAND_ALL = (By.CSS_SELECTOR, 'button[title="Expand all"]')
-    COLLAPSE_ALL = (By.CSS_SELECTOR, 'button[title="Collapse all"]')
+    OPEN_SWITCHERS = (By.CSS_SELECTOR, ".rc-tree-switcher_open")
+    CLOSED_SWITCHERS = (By.CSS_SELECTOR, ".rc-tree-switcher_close")
     RESULT = (By.ID, "result")
     SELECTED_ITEMS = (By.CSS_SELECTOR, "#result .text-success")
 
     @staticmethod
-    def _label(node_id: str):
-        return (By.CSS_SELECTOR, f'label[for="tree-node-{node_id}"]')
+    def _checkbox(label: str):
+        return (By.CSS_SELECTOR, f'.rc-tree-checkbox[aria-label="Select {label}"]')
+
+    @staticmethod
+    def _node(label: str):
+        return (By.XPATH,
+                f'//div[contains(@class,"rc-tree-treenode")]'
+                f'[.//span[contains(@class,"rc-tree-title") and normalize-space()="{label}"]]')
 
     def expand_all(self):
-        self.click(self.EXPAND_ALL)
+        """Open every collapsed branch (rc-tree expands one level per click, so repeat)."""
+        for _ in range(50):
+            closed = self.find_all(self.CLOSED_SWITCHERS)
+            if not closed:
+                break
+            self.driver.execute_script("arguments[0].click();", closed[0])
         return self
 
     def collapse_all(self):
-        self.click(self.COLLAPSE_ALL)
+        """Close every open branch (collapsing the root hides all descendants)."""
+        for _ in range(50):
+            opened = self.find_all(self.OPEN_SWITCHERS)
+            if not opened:
+                break
+            self.driver.execute_script("arguments[0].click();", opened[0])
         return self
 
     def toggle(self, node_id: str):
-        """Tick / untick a node, e.g. 'home', 'desktop', 'notes', 'documents'."""
-        self.click(self._label(node_id))
+        """Tick / untick a node, e.g. 'home', 'desktop', 'documents', 'downloads'."""
+        self.click(self._checkbox(node_id.title()))
         return self
 
     def is_node_visible(self, node_id: str) -> bool:
-        return self.is_present(self._label(node_id), timeout=2)
+        return self.is_present(self._node(node_id.title()), timeout=2)
 
     def selected_items(self) -> list:
         """Return the lower-case names listed under 'You have selected :'."""

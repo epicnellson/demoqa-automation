@@ -71,9 +71,9 @@ class BasePage:
     def scroll_to(self, element):
         self.driver.execute_script('arguments[0].scrollIntoView({block: "center"});', element)
 
-    def click(self, locator):
+    def click(self, locator, timeout=TIMEOUT):
         """Click with a JavaScript fallback when an ad/overlay intercepts the click."""
-        element = self.wait.until(EC.element_to_be_clickable(locator))
+        element = WebDriverWait(self.driver, timeout).until(EC.element_to_be_clickable(locator))
         self.scroll_to(element)
         try:
             element.click()
