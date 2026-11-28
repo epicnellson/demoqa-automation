@@ -1,0 +1,11 @@
+case_id,full_name,email,current_address,permanent_address,expected
+TB_D01,John Smith,john.smith@example.com,12 Main Street Freetown,45 Hill Road Bo,success
+TB_D02,Mary-Jane O'Neil,mary.jane@example.org,Flat 3/B,PO Box 77,success
+TB_D03,Zoe Muller,zoe.muller@example.co.uk,Lungi Road,Lungi Road,success
+TB_D04,A,a@b.co,X,Y,success
+TB_D05,Test User,,No email supplied,,success
+TB_D06,Test User,plainaddress,Some address,Some address,email_error
+TB_D07,Test User,user@,Some address,Some address,email_error
+TB_D08,Test User,@domain.com,Some address,Some address,email_error
+TB_D09,Test User,user name@example.com,Some address,Some address,email_error
+TB_D10,,,,,no_output
